@@ -206,3 +206,35 @@ test('production Studio and CLI share safe, full-resolution cards', { timeout: 1
     await server.close();
   }
 });
+
+test('two tabs can reload a newer draft or keep a persistent independent copy', async () => {
+  const server = await serveDist();
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: await browserPath(), headless: true });
+    const context = await browser.newContext({ locale: 'en-US' });
+    const first = await context.newPage();
+    const second = await context.newPage();
+    const editor = tab => tab.getByRole('textbox', { name: 'Card Markdown' });
+    await first.goto(server.home);
+    await second.goto(server.home);
+    await editor(second).waitFor();
+    await editor(first).fill('Original draft');
+    await second.getByRole('button', { name: 'Load latest version' }).click();
+    assert.equal(await editor(second).inputValue(), 'Original draft');
+
+    await editor(first).fill('Updated original');
+    const saveCopy = second.getByRole('button', { name: 'Save this tab as a copy' });
+    await saveCopy.waitFor();
+    await editor(second).fill('Separate project');
+    await saveCopy.click();
+    assert.ok(new URL(second.url()).searchParams.has('draft'));
+    await second.reload();
+    assert.equal(await editor(second).inputValue(), 'Separate project');
+    await first.reload();
+    assert.equal(await editor(first).inputValue(), 'Updated original');
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
+});
