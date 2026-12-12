@@ -10,16 +10,15 @@ import { cardNumber } from '../themes/Card';
 import type { CardProps } from '../themes/Card';
 import { copy } from './copy';
 import { DesignPanel } from './DesignPanel';
-import { demoDraft, readDraft, saveDraft } from './draft';
+import { demoDraft, useStudioDraft } from './draft';
 import { Editor } from './Editor';
 import { Preview } from './Preview';
 
 type Action = 'png' | 'copy' | 'zip';
 
 export function App() {
-  const [draft, setDraft] = useState(readDraft);
+  const { draft, setDraft, saved, conflict, loadLatest, saveCopy } = useStudioDraft();
   const [selected, setSelected] = useState(0);
-  const [saved, setSaved] = useState(true);
   const [busy, setBusy] = useState<Action>();
   const [progress, setProgress] = useState<{ done: number; total: number }>();
   const [toast, setToast] = useState<{ message: string; failed: boolean }>();
@@ -33,9 +32,8 @@ export function App() {
   const active = Math.min(selected, Math.max(0, cards.length - 1));
 
   useEffect(() => {
-    setSaved(saveDraft(draft));
     document.documentElement.lang = draft.language === 'zh' ? 'zh-CN' : 'en';
-  }, [draft]);
+  }, [draft.language]);
 
   useEffect(() => {
     if (!toast) return;
@@ -106,8 +104,8 @@ export function App() {
           <h1>PrismCard</h1><span className="brand-section">{t.studio}</span>
         </div>
         <div className="top-actions">
-          <span className={`saved-status${saved ? '' : ' storage-error'}`} role="status">
-            {saved ? <HardDrive size={14} /> : <CircleAlert size={14} />}{saved ? t.saved : t.storageError}
+          <span className={`saved-status${saved && !conflict ? '' : ' storage-error'}`} role="status">
+            {saved && !conflict ? <HardDrive size={14} /> : <CircleAlert size={14} />}{!saved ? t.storageError : conflict ? t.paused : t.saved}
           </span>
           <div className="language-control" role="group" aria-label="Language / 语言">
             {languages.map(language => (
@@ -121,6 +119,11 @@ export function App() {
           </button>
         </div>
       </header>
+      {conflict && <section className="draft-conflict" aria-label={t.paused}>
+        <span role="status">{t.conflict}</span>
+        <button type="button" onClick={loadLatest}>{t.loadLatest}</button>
+        <button type="button" onClick={saveCopy}>{t.saveCopy}</button>
+      </section>}
       <main className="studio-grid">
         <Editor markdown={draft.markdown} change={markdown => setDraft(previous => ({ ...previous, markdown }))} reset={reset} t={t} />
         <Preview cards={cards} index={active} select={setSelected} t={t} busy={!!busy}

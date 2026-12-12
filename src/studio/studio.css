@@ -88,6 +88,10 @@ body { margin: 0; min-width: 320px; }
 }
 .export-button:hover:not(:disabled) { background: #4e32b2; }
 
+.draft-conflict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 24px; background: #fff3df; }
+.draft-conflict span { flex: 1 1 240px; }
+.draft-conflict button { padding: 5px 10px; border: 1px solid #baaa8b; border-radius: 6px; background: white; }
+
 .studio-grid {
   display: grid;
   grid-template-columns: minmax(275px, 1fr) minmax(430px, 1.65fr) minmax(246px, .72fr);
